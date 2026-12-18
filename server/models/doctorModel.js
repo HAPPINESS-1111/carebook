@@ -37,7 +37,7 @@ const doctorSchema = new mongoose.Schema(
         mdcnNumber : {type: String, trim: true, uppercase: true, default: '', select: false},
         visitTypes: {
              type: [{ type: String, enum: VISIT_TYPES }],
-             default: ['in person'],
+             default: ['in_person'],
              validate: { validator: (v) => v.length > 0, message: 'Choose at least one visit type' },
         },
         timeOff: { type: [timeOfSchema], default: [] },

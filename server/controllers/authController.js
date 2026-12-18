@@ -2,8 +2,8 @@ import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import Doctor from '../models/doctorModel.js';
-// import { ApiError } from '../utils/ApiError.js';
-// import { sendEmail } from '../utils/sendEmail.js';
+import { ApiError } from '../utils/ApiError.js';
+import { sendEmail } from '../utils/sendEmail.js';
 
 const signToken = (user) =>
   jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
@@ -53,10 +53,17 @@ export async function register(req, res) {
     }
   }
 
-  const user = await User.create({ firstName, lastName, email, password, phone, dateOfBirth, role });
-  if (role === 'doctor') {
-    // New doctors stay hidden until an admin checks their licence and approves them.
-    await Doctor.create({ user: user._id, name: user.name, specialty, mdcnNumber, approved: false });
+  let user;
+  try {
+    user = await User.create({ firstName, lastName, email, password, phone, dateOfBirth, role });
+    if (role === 'doctor') {
+      // New doctors stay hidden until an admin checks their licence and approves them.
+      await Doctor.create({ user: user._id, name: user.name, specialty, mdcnNumber, approved: false });
+    }
+  } catch (error) {
+    if (user) await User.findByIdAndDelete(user._id);
+    if (error?.code === 11000) throw new ApiError(409, 'An account with this email already exists');
+    throw error;
   }
   res.status(201).json({ token: signToken(user), user: user.toSafeObject() });
 }
@@ -90,11 +97,11 @@ export async function forgotPassword(req, res) {
     user.resetTokenExpires = new Date(Date.now() + 30 * 60 * 1000);
     await user.save();
     const link = `${process.env.CLIENT_URL}/reset-password/${token}`;
-    // await sendEmail({
-    //   to: user.email,
-    //   subject: 'Reset your CareBook password',
-    //   text: `Use this link within 30 minutes to reset your password:\n${link}`,
-    // });
+    await sendEmail({
+      to: user.email,
+      subject: 'Reset your CareBook password',
+      text: `Use this link within 30 minutes to reset your password:\n${link}`,
+    });
   }
   res.json({ message: 'If that email has an account, a reset link is on its way' });
 }
@@ -111,5 +118,6 @@ export async function resetPassword(req, res) {
   user.resetTokenHash = undefined;
   user.resetTokenExpires = undefined;
   await user.save();
+  console.log("password updated!")
   res.json({ message: 'Password updated. You can now log in' });
 }

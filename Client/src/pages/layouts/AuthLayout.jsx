@@ -1,12 +1,12 @@
 import React, { children } from 'react'
 
-function AuthLayout({title, text, children}) {
+function AuthLayout({ title, text, children }) {
   return (
     <div className="auth-slipt">
-        <AsideAuth title={title} text={text}/>
-        <div className="auth-form">
-            {children}
-        </div>
+      <AsideAuth title={title} text={text} />
+      <div className="auth-form">
+        {children}
+      </div>
     </div>
   )
 }
@@ -15,18 +15,18 @@ export default AuthLayout
 
 
 
-function AsideAuth({title, text}) {
+function AsideAuth({ title, text }) {
   return (
     <aside className="auth-panel">
-    <div>
+      <div>
         <h2>{title}</h2>
         <p>{text}</p>
         <div className="auth-roles">
-            <span>Patients</span>
-            <span>Doctors</span>
-            <span>Admins</span>
+          <span>Patients</span>
+          <span>Doctors</span>
+          <span>Admins</span>
         </div>
-    </div>
+      </div>
     </aside>
   )
 }
